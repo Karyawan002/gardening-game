@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karyawan Garden — Best Gardening Game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #1b5e20; color: #fff; font-family: Arial, Helvetica, sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 10px; }
+  h1 { text-align: center; font-size: 28px; letter-spacing: 1px; margin: 4px 0 8px; }
+  h1 span { color: #ffd700; }
+  /* Season calendar — must be visible on screen */
+  .calendar { display: flex; gap: 8px; background: #263238; border: 2px solid #fff; border-radius: 8px; padding: 8px; align-items: center; justify-content: space-between; }
+  .calendar .season { flex: 1; text-align: center; padding: 6px 4px; border-radius: 6px; background: #37474f; font-size: 15px; }
+  .calendar .season.active { background: #ffd700; color: #111; font-weight: bold; }
+  .calendar .day { text-align: center; font-size: 16px; font-weight: bold; min-width: 150px; }
+  .calendar .bar { height: 8px; background: #555; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+  .calendar .bar i { display: block; height: 100%; background: #4caf50; }
+  /* HUD */
+  .hud { display: flex; gap: 12px; margin: 8px 0; }
+  .hud div { flex: 1; background: #2e7d32; border: 2px solid #a5d6a7; border-radius: 8px; text-align: center; padding: 8px; font-size: 17px; }
+  .hud b { color: #ffd700; font-size: 20px; }
+  .main { display: flex; gap: 10px; }
+  .panel { width: 200px; background: #795548; border: 2px solid #d7ccc8; border-radius: 8px; padding: 10px; }
+  .panel h2 { font-size: 17px; margin-bottom: 8px; text-align: center; background: #5d4037; padding: 6px; border-radius: 6px; }
+  .seed { display: flex; justify-content: space-between; align-items: center; background: #8d6e63; border-radius: 6px; padding: 8px; margin-bottom: 8px; cursor: pointer; border: 2px solid transparent; font-size: 15px; }
+  .seed.selected { border-color: #ffd700; background: #a1887f; }
+  .seed button { background: #ffd700; border: none; border-radius: 4px; padding: 3px 8px; cursor: pointer; font-weight: bold; }
+  .harvest-row { display: flex; justify-content: space-between; background: #8d6e63; border-radius: 6px; padding: 8px; margin-bottom: 8px; font-size: 15px; }
+  /* Gardener holding the watering can — must be visible on screen */
+  .gardener { text-align: center; background: #5d4037; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .gardener .figure { font-size: 56px; line-height: 1; }
+  .gardener .hand { font-size: 15px; margin-top: 4px; }
+  .gardener .hand b { color: #4fc3f7; }
+  .tool { display: block; width: 100%; padding: 8px; margin-top: 6px; border-radius: 6px; border: 2px solid transparent; background: #8d6e63; color: #fff; font-size: 15px; cursor: pointer; }
+  .tool.selected { border-color: #ffd700; background: #a1887f; font-weight: bold; }
+  /* Garden beds */
+  .garden { flex: 1; background: #6d4c41; border: 2px solid #d7ccc8; border-radius: 8px; padding: 10px; }
+  .garden h2 { text-align: center; font-size: 17px; margin-bottom: 8px; }
+  .beds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .bed { aspect-ratio: 1 / 0.85; background: #4e342e; border: 3px solid #3e2723; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; text-align: center; padding: 4px; }
+  .bed:hover { border-color: #ffd700; }
+  .bed .plant { font-size: 38px; line-height: 1; }
+  .bed .stage { font-size: 12px; color: #ffecb3; margin-top: 2px; }
+  .bed .water { font-size: 12px; color: #4fc3f7; }
+  .bed.mature { border-color: #ffd700; background: #33691e; }
+  .bed.dry { border-color: #b71c1c; }
+  .footer { margin-top: 10px; background: #263238; border-radius: 8px; padding: 10px; display: flex; gap: 10px; align-items: center; }
+  .footer p { flex: 1; color: #ccc; font-size: 14px; line-height: 1.5; }
+  .footer button { padding: 10px 16px; font-size: 15px; cursor: pointer; background: #ffd700; border: none; border-radius: 6px; font-weight: bold; }
+  #msg { text-align: center; font-size: 18px; min-height: 26px; margin-top: 8px; color: #ffd700; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌻 KARYAWAN <span>GARDEN</span> 🌻</h1>
+
+  <!-- Season calendar -->
+  <div class="calendar" id="calendar">
+    <div class="season" data-season="Spring">🌸 Spring</div>
+    <div class="season" data-season="Summer">☀️ Summer</div>
+    <div class="season" data-season="Autumn">🍂 Autumn</div>
+    <div class="season" data-season="Winter">❄️ Winter</div>
+    <div class="day"><span id="seasonLabel">Spring</span> — Day <span id="dayLabel">1</span> / 28
+      <div class="bar"><i id="seasonBar" style="width:14%"></i></div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div>🪙 Coins: <b id="coins">20</b></div>
+    <div>🧺 Harvested: <b id="harvested">0</b> / 20 goal</div>
+    <div>🌱 Growing: <b id="growing">0</b></div>
+    <div>🏆 Score: <b id="score">0</b></div>
+  </div>
+
+  <div class="main">
+    <!-- Seed inventory -->
+    <div class="panel">
+      <h2>🌰 Seed Inventory</h2>
+      <div id="seeds"></div>
+      <p style="font-size:13px;color:#ffe0b2;margin-top:6px;">Click a seed to select it, then click an empty bed to plant. Buy more seeds with coins.</p>
+    </div>
+
+    <!-- Garden beds -->
+    <div class="garden">
+      <h2>🪴 Garden Beds — click a bed to plant, water, or harvest</h2>
+      <div class="beds" id="beds"></div>
+    </div>
+
+    <!-- Gardener + harvest inventory -->
+    <div class="panel">
+      <div class="gardener">
+        <div class="figure">🧑‍🌾</div>
+        <div class="hand">In hand: <b>💧 Watering Can</b></div>
+        <button class="tool selected" id="toolWater" onclick="setTool('water')">💧 Watering Can</button>
+        <button class="tool" id="toolPlant" onclick="setTool('plant')">🌰 Plant Seed</button>
+        <button class="tool" id="toolHarvest" onclick="setTool('harvest')">✋ Harvest Hand</button>
+      </div>
+      <h2>🧺 Harvest Inventory</h2>
+      <div id="harvest"></div>
+    </div>
+  </div>
+
+  <div id="msg">Welcome to Karyawan Garden! Water your crops, harvest them, and reach 20 harvests.</div>
+
+  <div class="footer">
+    <p><b>How to play:</b> 1) Select a seed on the left and click an empty bed to plant.
+    2) With the Watering Can, click a bed to water it — watered plants grow.
+    3) Click a mature glowing crop to harvest it. 4) Press Next Day to advance the season calendar.
+    Seasons change every 7 days: Summer grows fastest, Winter slowest.</p>
+    <button onclick="nextDay()">🌞 Next Day</button>
+    <button onclick="resetGame()">↺ Restart</button>
+  </div>
+</div>
+
+<script>
+const CROPS = {
+  tomato:    { name: 'Tomato',    emoji: '🍅', seedCost: 2, value: 5,  seed: '🌰' },
+  carrot:    { name: 'Carrot',    emoji: '🥕', seedCost: 2, value: 4,  seed: '🌰' },
+  pumpkin:   { name: 'Pumpkin',   emoji: '🎃', seedCost: 3, value: 8,  seed: '🌰' },
+  strawberry:{ name: 'Strawberry',emoji: '🍓', seedCost: 3, value: 7,  seed: '🌰' }
+};
+const SEASONS = ['Spring','Summer','Autumn','Winter'];
+const SEASON_MULT = { Spring: 1.2, Summer: 1.3, Autumn: 1.0, Winter: 0.5 };
+const SEASON_EMOJI = { Spring: '🌸', Summer: '☀️', Autumn: '🍂', Winter: '❄️' };
+let coins = 20, harvested = 0, day = 1, tool = 'water', selectedSeed = 'tomato';
+let seeds = { tomato: 5, carrot: 5, pumpkin: 4, strawberry: 4 };
+let harvestInv = { tomato: 0, carrot: 0, pumpkin: 0, strawberry: 0 };
+let beds = [];
+let won = false;
+
+// Pre-planted garden so the first screenshot already shows
+// crops at several stages of growth at once.
+const INITIAL = [
+  ['tomato',25],['carrot',55],['pumpkin',100],['strawberry',5],null,
+  ['tomato',55],['carrot',100],['pumpkin',25],['strawberry',55],null,
+  ['tomato',100],['carrot',5],['pumpkin',55],['strawberry',25],['tomato',5],
+  null,['carrot',55],['strawberry',100],['pumpkin',5],['tomato',25]
+];
+function makeBed(i) {
+  const init = INITIAL[i];
+  if (!init) return { crop: null, growth: 0, water: 0 };
+  return { crop: init[0], growth: init[1], water: init[1] >= 100 ? 40 : 70 };
+}
+function stageOf(g) {
+  if (g >= 100) return { label: 'Mature — ready!', emoji: null };
+  if (g >= 67) return { label: 'Almost ripe', emoji: '🌿' };
+  if (g >= 34) return { label: 'Growing', emoji: '🌿' };
+  if (g > 0) return { label: 'Sprout', emoji: '🌱' };
+  return { label: 'Seed', emoji: '•' };
+}
+function seasonNow() { return SEASONS[Math.floor((day - 1) / 7) % 4]; }
+function render() {
+  // Calendar
+  const s = seasonNow();
+  document.querySelectorAll('.season').forEach(el => {
+    el.classList.toggle('active', el.dataset.season === s);
+  });
+  document.getElementById('seasonLabel').textContent = SEASON_EMOJI[s] + ' ' + s;
+  document.getElementById('dayLabel').textContent = day;
+  document.getElementById('seasonBar').style.width = (((day - 1) % 7 + 1) / 7 * 100) + '%';
+  // HUD
+  document.getElementById('coins').textContent = coins;
+  document.getElementById('harvested').textContent = harvested;
+  document.getElementById('growing').textContent = beds.filter(b => b.crop && b.growth < 100).length;
+  document.getElementById('score').textContent = coins + harvested * 10;
+  // Seeds
+  document.getElementById('seeds').innerHTML = Object.keys(CROPS).map(k =>
+    '<div class="seed' + (selectedSeed === k ? ' selected' : '') + '" onclick="selectSeed(\'' + k + '\')">' +
+    '<span>' + CROPS[k].emoji + ' ' + CROPS[k].name + ' ×' + seeds[k] + '</span>' +
+    '<button onclick="event.stopPropagation();buySeed(\'' + k + '\')">Buy ' + CROPS[k].seedCost + '🪙</button></div>'
+  ).join('');
+  // Harvest inventory
+  document.getElementById('harvest').innerHTML = Object.keys(CROPS).map(k =>
+    '<div class="harvest-row"><span>' + CROPS[k].emoji + ' ' + CROPS[k].name + '</span><b>×' + harvestInv[k] + '</b></div>'
+  ).join('') + '<div class="harvest-row"><span>🪙 Coins earned</span><b>' + coins + '</b></div>';
+  // Beds
+  document.getElementById('beds').innerHTML = beds.map((b, i) => {
+    if (!b.crop) return '<div class="bed" onclick="clickBed(' + i + ')"><div class="plant">🟫</div><div class="stage">Empty soil</div><div class="water">Click to plant</div></div>';
+    const st = stageOf(b.growth);
+    const icon = b.growth >= 100 ? CROPS[b.crop].emoji : st.emoji;
+    const cls = 'bed' + (b.growth >= 100 ? ' mature' : '') + (b.water <= 0 ? ' dry' : '');
+    return '<div class="' + cls + '" onclick="clickBed(' + i + ')"><div class="plant">' + icon + '</div>' +
+      '<div class="stage">' + CROPS[b.crop].name + ' — ' + st.label + '</div>' +
+      '<div class="water">💧 ' + Math.round(b.water) + '% · ' + Math.round(b.growth) + '% grown</div></div>';
+  }).join('');
+  // Tools
+  document.getElementById('toolWater').classList.toggle('selected', tool === 'water');
+  document.getElementById('toolPlant').classList.toggle('selected', tool === 'plant');
+  document.getElementById('toolHarvest').classList.toggle('selected', tool === 'harvest');
+}
+function selectSeed(k) { selectedSeed = k; tool = 'plant'; render(); }
+function buySeed(k) {
+  if (coins < CROPS[k].seedCost) { setMsg('Not enough coins to buy ' + CROPS[k].name + ' seeds!'); return; }
+  coins -= CROPS[k].seedCost; seeds[k]++; setMsg('Bought 1 ' + CROPS[k].name + ' seed.'); render();
+}
+function setTool(t) { tool = t; render(); }
+function setMsg(t) { document.getElementById('msg').textContent = t; }
+function clickBed(i) {
+  if (won) return;
+  const b = beds[i];
+  if (tool === 'harvest' || (b.crop && b.growth >= 100)) {
+    if (!b.crop || b.growth < 100) { setMsg('Nothing ripe to harvest here yet. Water it first!'); return; }
+    harvestInv[b.crop]++; coins += CROPS[b.crop].value; harvested++;
+    setMsg('Harvested a ' + CROPS[b.crop].name + '! +' + CROPS[b.crop].value + ' coins. (' + harvested + '/20)');
+    beds[i] = { crop: null, growth: 0, water: 0 };
+    if (harvested >= 20) { won = true; setMsg('🏆 YOU WIN! 20 harvests — final score ' + (coins + harvested * 10) + ' points!'); }
+    render(); return;
+  }
+  if (tool === 'water') {
+    if (!b.crop) { setMsg('Nothing planted here — plant a seed first.'); return; }
+    b.water = 100; setMsg('Watered the ' + CROPS[b.crop].name + ' 💧 — it will grow faster now.'); render(); return;
+  }
+  // plant
+  if (b.crop) { setMsg('This bed is already planted. Water it or wait for it to ripen.'); return; }
+  if (seeds[selectedSeed] <= 0) { setMsg('No ' + CROPS[selectedSeed].name + ' seeds left — buy more!'); return; }
+  seeds[selectedSeed]--; beds[i] = { crop: selectedSeed, growth: 0, water: 60 };
+  setMsg('Planted a ' + CROPS[selectedSeed].name + ' seed 🌱 — water it to help it grow!'); render();
+}
+function tick() {
+  if (won) return;
+  const mult = SEASON_MULT[seasonNow()];
+  beds.forEach(b => {
+    if (b.crop && b.growth < 100 && b.water > 0) {
+      b.growth = Math.min(100, b.growth + 6 * mult);
+      b.water = Math.max(0, b.water - 4);
+    }
+  });
+  render();
+}
+function nextDay() {
+  day++;
+  const mult = SEASON_MULT[seasonNow()];
+  beds.forEach(b => {
+    if (b.crop && b.growth < 100 && b.water > 0) b.growth = Math.min(100, b.growth + 10 * mult);
+  });
+  setMsg('Day ' + day + ' — ' + seasonNow() + ' season. Watered crops grew a little more.');
+  render();
+}
+function resetGame() {
+  coins = 20; harvested = 0; day = 1; tool = 'water'; selectedSeed = 'tomato'; won = false;
+  seeds = { tomato: 5, carrot: 5, pumpkin: 4, strawberry: 4 };
+  harvestInv = { tomato: 0, carrot: 0, pumpkin: 0, strawberry: 0 };
+  beds = Array.from({ length: 20 }, (_, i) => makeBed(i));
+  setMsg('Welcome to Karyawan Garden! Water your crops, harvest them, and reach 20 harvests.');
+  render();
+}
+beds = Array.from({ length: 20 }, (_, i) => makeBed(i));
+render();
+setInterval(tick, 2000);
+</script>
+</body>
+</html>
